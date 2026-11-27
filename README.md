@@ -42,15 +42,8 @@ Le rapport est écrit dans le dossier `reports/`.
 
 Les autres commandes :
 
-- `research-agent resume <id>` : reprendre une mission arrêtée avec Ctrl+C
-- `research-agent history` : voir les missions
-- `research-agent status <id>` : voir où en est une mission
-- `research-agent show <id>` : voir le détail (plan, preuves, sources)
-- `research-agent report <id>` : refaire le rapport sans rappeler le LLM
-- `research-agent ask "<question>"` : version simple, sans plan ni sauvegarde
-- `research-agent llm-check` : tester la clé DeepSeek
 
-Pour l'`<id>`, les 8 premiers caractères suffisent.
+- `research-agent ask "<question>"` : version simple, sans plan ni sauvegarde
 
 ## Tests
 
