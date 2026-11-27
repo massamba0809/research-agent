@@ -40,18 +40,6 @@ research-agent run "Compare RAG et GraphRAG"
 
 Le rapport est écrit dans le dossier `reports/`.
 
-Les autres commandes :
-
-
-- `research-agent ask "<question>"` : version simple, sans plan ni sauvegarde
-
-## Tests
-
-```bash
-pytest -m "not integration"   # sans base de données
-pytest                        # avec la base
-pytest -m live                # avec les vraies API (coûte un peu)
-```
 
 ## À savoir
 
