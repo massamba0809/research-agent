@@ -63,3 +63,7 @@ et `npm run dev` dans `frontend/` dans un autre, puis ouvrir http://localhost:51
 
 - Par défaut le modèle est `deepseek-flash`. On peut mettre `LLM_MODEL=deepseek-v4-pro` dans `.env`.
 - Wikipedia bloque les robots sans contact. Pour y accéder, mettre un contact dans `HTTP_USER_AGENT`.
+
+## Licence
+
+Projet open source sous licence MIT, voir le fichier [LICENSE](LICENSE).
