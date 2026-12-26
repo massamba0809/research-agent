@@ -17,3 +17,6 @@ reports/*
 logs/*
 !logs/.gitkeep
 artifacts/
+
+node_modules/
+frontend/dist/

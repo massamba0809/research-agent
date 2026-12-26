@@ -2,8 +2,8 @@ import asyncio
 import logging
 from pathlib import Path
 
-import httpx
 import typer
+import uvicorn
 
 from research_agent.cli.display import (
     afficher_details,
@@ -17,13 +17,14 @@ from research_agent.cli.display import (
 from research_agent.config import Settings, lire_config
 from research_agent.core.agent_loop import AgentLimits, AgentRunResult, lancer_boucle_agent
 from research_agent.core.exceptions import ResearchAgentError
+from research_agent.dependances import creer_dependances, fermer_dependances
 from research_agent.core.orchestrator import (
     MissionResult,
     lancer_mission,
     preparer_donnees_rapport,
     reprendre_mission,
 )
-from research_agent.llm.base import LLMClient, Message
+from research_agent.llm.base import Message
 from research_agent.llm.factory import creer_client_llm
 from research_agent.persistence.database import fermer_connexions, verifier_connexion
 from research_agent.persistence.repositories import (
@@ -40,9 +41,8 @@ from research_agent.reporting.report_generator import (
     ecrire_rapport,
     rapport_possible,
 )
-from research_agent.research.engine import ResearchSession, creer_registre_recherche
+from research_agent.research.engine import creer_registre_recherche
 from research_agent.tools.registry import creer_registre_par_defaut
-from research_agent.tools.search.factory import creer_fournisseur_recherche
 
 # application en ligne de commande
 app = typer.Typer(help="Autonomous Research Agent — agent de recherche autonome.")
@@ -85,21 +85,6 @@ async def _avec_fermeture_connexions(coroutine):
         await fermer_connexions()
 
 
-# crée le client llm, le client http et la session de recherche
-def creer_dependances_cli(settings: Settings) -> tuple[LLMClient, httpx.AsyncClient, ResearchSession]:
-    llm = creer_client_llm(settings)
-    http_client = httpx.AsyncClient(timeout=settings.http_timeout_seconds)
-    provider = creer_fournisseur_recherche(settings, http_client)
-    research = ResearchSession(provider, http_client, user_agent=settings.http_user_agent)
-    return llm, http_client, research
-
-
-# ferme les clients ouverts
-async def fermer_dependances_cli(llm: LLMClient, http_client: httpx.AsyncClient) -> None:
-    await llm.aclose()
-    await http_client.aclose()
-
-
 # affiche le résumé et sort avec une erreur si ça a échoué
 def terminer_commande(result: MissionResult) -> None:
     afficher_resume_mission(result)
@@ -122,7 +107,7 @@ async def _run(mission: str, settings: Settings, store: MissionStore) -> Mission
                f"({settings.max_iterations_per_task}/étape max), {limits.max_searches} recherches, "
                f"{limits.max_total_tokens} tokens, {limits.max_cost_usd}$, {limits.timeout_seconds}s\n")
 
-    llm, http_client, research = creer_dependances_cli(settings)
+    llm, http_client, research = creer_dependances(settings)
     try:
         return await lancer_mission(mission, llm, creer_registre_recherche(research), limits,
                                     max_iterations_per_task=settings.max_iterations_per_task,
@@ -130,7 +115,7 @@ async def _run(mission: str, settings: Settings, store: MissionStore) -> Mission
                                     handlers=[afficher_evenement], research=research, store=store,
                                     reports_dir=REPORTS_DIR)
     finally:
-        await fermer_dependances_cli(llm, http_client)
+        await fermer_dependances(llm, http_client)
 
 
 # commande pour reprendre une mission en pause
@@ -150,7 +135,7 @@ async def _resume(mission_id: str, settings: Settings, store: MissionStore) -> M
                     fg=typer.colors.YELLOW)
     typer.echo("")
 
-    llm, http_client, research = creer_dependances_cli(settings)
+    llm, http_client, research = creer_dependances(settings)
     try:
         # on remet les sources et les preuves déjà trouvées
         research.restaurer(saved.sources, saved.evidence, saved.page_texts, saved.search_queries)
@@ -158,7 +143,7 @@ async def _resume(mission_id: str, settings: Settings, store: MissionStore) -> M
                                        handlers=[afficher_evenement], research=research, store=store,
                                        reports_dir=REPORTS_DIR)
     finally:
-        await fermer_dependances_cli(llm, http_client)
+        await fermer_dependances(llm, http_client)
 
 
 # commande pour voir l'historique des missions
@@ -279,6 +264,12 @@ async def _ask(question: str, settings: Settings, limits: AgentLimits) -> AgentR
                                          handlers=[afficher_evenement])
     finally:
         await client.aclose()
+
+
+# commande pour lancer l'interface web
+@app.command("web", help="Lance l'API et l'interface web (http://localhost:8000).")
+def web(port: int = typer.Option(8000, help="Port du serveur.")) -> None:
+    uvicorn.run("research_agent.api.main:app", host="127.0.0.1", port=port)
 
 
 if __name__ == "__main__":

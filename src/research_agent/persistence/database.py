@@ -41,7 +41,6 @@ async def ouvrir_session() -> AsyncIterator[AsyncSession]:
             raise
 
 
-# teste la connexion et renvoie la version de postgres
 async def verifier_connexion() -> str:
     try:
         async with obtenir_engine().connect() as connection:
@@ -50,11 +49,11 @@ async def verifier_connexion() -> str:
     except Exception as error:
         raise DatabaseConnectionError(
             f"Impossible de joindre PostgreSQL : {error}. "
-            "La base est-elle démarrée ? (brew services start postgresql@15)"
+            "La base est-elle démarrée ?"
         ) from error
 
 
-# ferme les connexions à la base
+# ferme les connexions
 async def fermer_connexions() -> None:
     global _engine, _session_factory
     if _engine is not None:

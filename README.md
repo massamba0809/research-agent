@@ -5,6 +5,7 @@ On lui pose une question, il fait un plan, cherche sur le web, garde les passage
 et écrit un rapport en Markdown avec ses sources.
 
 Il utilise DeepSeek comme LLM, Tavily pour la recherche web et PostgreSQL pour sauvegarder les missions.
+On peut s'en servir en ligne de commande ou avec une petite interface web.
 
 ## Installation
 
@@ -40,6 +41,23 @@ research-agent run "Compare RAG et GraphRAG"
 
 Le rapport est écrit dans le dossier `reports/`.
 
+## Interface web
+
+Il y a aussi une interface en React. Il faut Node.js 20 ou plus.
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+research-agent web
+```
+
+Puis ouvrir http://localhost:8000. On peut lancer une mission, la suivre en direct,
+la mettre en pause, la reprendre et lire le rapport.
+
+Pour travailler sur l'interface, lancer `research-agent web` dans un terminal
+et `npm run dev` dans `frontend/` dans un autre, puis ouvrir http://localhost:5173.
 
 ## À savoir
 
